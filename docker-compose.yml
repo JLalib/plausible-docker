@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  plausible_db:
+    image: postgres:15
+    container_name: plausible_db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_PASSWORD=tu-password-seguro
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data
+
+  plausible_clickhouse:
+    image: clickhouse/clickhouse-server:23.8.8
+    container_name: plausible_clickhouse
+    restart: unless-stopped
+    volumes:
+      - ./clickhouse_data:/var/lib/clickhouse
+    ulimits:
+      nofile:
+        262144
+        262144
+
+  plausible:
+    image: plausible/analytics:latest
+    container_name: plausible
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - BASE_URL=http://localhost:8000
+      - ADMIN_USER_EMAIL=admin@example.com
+      - ADMIN_USER_PASS=contraseña-fuerte
+      - SECRET_KEY_BASE=genera-con-openssl-rand-base64-64
+      - DATABASE_URL=postgres://postgres:tu-password-seguro@plausible_db/plausible
+      - CLICKHOUSE_DATABASE_URL=http://plausible_clickhouse:8123/plausible
+    depends_on:
+      - plausible_db
+      - plausible_clickhouse
